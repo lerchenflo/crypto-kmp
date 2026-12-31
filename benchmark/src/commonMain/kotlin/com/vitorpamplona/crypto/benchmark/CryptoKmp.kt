@@ -35,6 +35,7 @@ import com.vitorpamplona.crypto.hpke.HpkeSealed
 import com.vitorpamplona.crypto.kdf.Hkdf
 import com.vitorpamplona.crypto.mac.MacInstance
 import com.vitorpamplona.crypto.mldsa.MlDsa44
+import com.vitorpamplona.crypto.mldsa.MlDsa87
 import com.vitorpamplona.crypto.mldsa.MlDsaKeyPair
 import com.vitorpamplona.crypto.mlkem.MlKem768
 import com.vitorpamplona.crypto.mlkem.MlKemKeyPair
@@ -65,7 +66,9 @@ class CryptoKmp {
     lateinit var mlKem: MlKemKeyPair
     lateinit var mlKemCiphertext: ByteArray
     lateinit var mlDsa: MlDsaKeyPair
+    lateinit var mlDsa87: MlDsaKeyPair
     lateinit var mlDsaSignature: ByteArray
+    lateinit var mlDsa87Signature: ByteArray
     lateinit var xWingPublic: ByteArray
     lateinit var xWingCiphertext: ByteArray
     val hpkeXWing = Hpke(HpkeKem.XWING, HpkeKdf.HKDF_SHA256, HpkeAead.AES_128_GCM)
@@ -80,7 +83,9 @@ class CryptoKmp {
     lateinit var mlKemEncapsulationKey: MlKem768.EncapsulationKey
     lateinit var mlKemDecapsulationKey: MlKem768.DecapsulationKey
     lateinit var mlDsaPrivateKey: MlDsa44.PrivateKey
+    lateinit var mlDsa87PrivateKey: MlDsa87.PrivateKey
     lateinit var mlDsaPublicKey: MlDsa44.PublicKey
+    lateinit var mlDsa87PublicKey: MlDsa87.PublicKey
     lateinit var xWingPublicKey: XWing.PublicKey
     lateinit var xWingPrivateKey: XWing.PrivateKey
     lateinit var hpkeXWingPublicKey: XWing.PublicKey
@@ -96,7 +101,9 @@ class CryptoKmp {
         mlKem = MlKem768.keyPairFromSeed(Inputs.mlKemSeed)
         mlKemCiphertext = MlKem768.encapsulate(mlKem.encapsulationKey).ciphertext
         mlDsa = MlDsa44.keyPairFromSeed(Inputs.mlDsaSeed)
+        mlDsa87 = MlDsa87.keyPairFromSeed(Inputs.mlDsaSeed)
         mlDsaSignature = MlDsa44.sign(mlDsa.privateKey, Inputs.message1k)
+        mlDsa87Signature = MlDsa87.sign(mlDsa87.privateKey, Inputs.message1k)
         xWingPublic = XWing.publicKey(Inputs.xWingSeed)
         xWingCiphertext = XWing.encapsulate(xWingPublic).ciphertext
         hpkeXWingKeys = hpkeXWing.deriveKeyPair(Inputs.hpkeIkm)
@@ -107,7 +114,9 @@ class CryptoKmp {
         mlKemEncapsulationKey = MlKem768.EncapsulationKey.fromBytes(mlKem.encapsulationKey)
         mlKemDecapsulationKey = MlKem768.DecapsulationKey.fromBytes(mlKem.decapsulationKey)
         mlDsaPrivateKey = MlDsa44.PrivateKey.fromBytes(mlDsa.privateKey)
+        mlDsa87PrivateKey = MlDsa87.PrivateKey.fromBytes(mlDsa87.privateKey)
         mlDsaPublicKey = MlDsa44.PublicKey.fromBytes(mlDsa.publicKey)
+        mlDsa87PublicKey = MlDsa87.PublicKey.fromBytes(mlDsa87.publicKey)
         xWingPublicKey = XWing.PublicKey.fromBytes(xWingPublic)
         xWingPrivateKey = XWing.PrivateKey.fromBytes(Inputs.xWingSeed)
         hpkeXWingPublicKey = XWing.PublicKey.fromBytes(hpkeXWingKeys.second)
@@ -210,6 +219,21 @@ class CryptoKmp {
 
     @Benchmark
     fun mlDsa44VerifyPrepared(): Boolean = MlDsa44.verify(mlDsaPublicKey, Inputs.message1k, mlDsaSignature)
+
+    @Benchmark
+    fun mlDsa87KeyGen(): ByteArray = MlDsa87.keyPairFromSeed(Inputs.mlDsaSeed).publicKey
+
+    @Benchmark
+    fun mlDsa87Sign(): ByteArray = MlDsa87.sign(mlDsa87.privateKey, Inputs.message1k)
+
+    @Benchmark
+    fun mlDsa87Verify(): Boolean = MlDsa87.verify(mlDsa87.publicKey, Inputs.message1k, mlDsa87Signature)
+
+    @Benchmark
+    fun mlDsa87SignPrepared(): ByteArray = MlDsa87.sign(mlDsa87PrivateKey, Inputs.message1k)
+
+    @Benchmark
+    fun mlDsa87VerifyPrepared(): Boolean = MlDsa87.verify(mlDsa87PublicKey, Inputs.message1k, mlDsa87Signature)
 
     @Benchmark
     fun xWingKeyGen(): ByteArray = XWing.publicKey(Inputs.xWingSeed)

@@ -89,8 +89,11 @@ class BouncyCastle {
     val mlKemPublic: MLKEMPublicKeyParameters = mlKemPrivate.publicKeyParameters
     private lateinit var mlKemCiphertext: ByteArray
     val mlDsaPrivate = MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_44, Inputs.mlDsaSeed)
+    val mlDsa87Private = MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_87, Inputs.mlDsaSeed)
     val mlDsaPublic: MLDSAPublicKeyParameters = mlDsaPrivate.publicKeyParameters
+    val mlDsa87Public: MLDSAPublicKeyParameters = mlDsa87Private.publicKeyParameters
     private lateinit var mlDsaSignature: ByteArray
+    private lateinit var mlDsa87Signature: ByteArray
     val xWingPrivate = XWingPrivateKeyParameters(Inputs.xWingSeed)
     val xWingPublic: XWingPublicKeyParameters = xWingPrivate.publicKeyParameters
     private lateinit var xWingCiphertext: ByteArray
@@ -107,6 +110,7 @@ class BouncyCastle {
         ed25519Signature = ed25519Sign()
         mlKemCiphertext = mlKem768Encaps()
         mlDsaSignature = mlDsa44Sign()
+        mlDsa87Signature = mlDsa87Sign()
         xWingCiphertext = xWingEncaps()
         hpkeXWingKeys = hpkeXWing.deriveKeyPair(Inputs.hpkeIkm)
         hpkeX25519Keys = hpkeX25519.deriveKeyPair(Inputs.hpkeIkm)
@@ -210,9 +214,9 @@ class BouncyCastle {
 
     // Hedged: with a SecureRandom; without one Bouncy Castle signs deterministically.
     @Benchmark
-    fun mlDsa44Sign(): ByteArray = mlDsa44SignWith(ParametersWithRandom(mlDsaPrivate, random))
+    fun mlDsa44Sign(): ByteArray = mlDsaSignWith(ParametersWithRandom(mlDsaPrivate, random))
 
-    fun mlDsa44SignWith(key: CipherParameters): ByteArray {
+    fun mlDsaSignWith(key: CipherParameters): ByteArray {
         val signer = MLDSASigner()
         signer.init(true, key)
         signer.update(Inputs.message1k, 0, Inputs.message1k.size)
@@ -225,6 +229,22 @@ class BouncyCastle {
     fun mlDsa44VerifyOf(signature: ByteArray): Boolean {
         val verifier = MLDSASigner()
         verifier.init(false, mlDsaPublic)
+        verifier.update(Inputs.message1k, 0, Inputs.message1k.size)
+        return verifier.verifySignature(signature)
+    }
+
+    @Benchmark
+    fun mlDsa87KeyGen(): ByteArray = MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_87, Inputs.mlDsaSeed).publicKey
+
+    @Benchmark
+    fun mlDsa87Sign(): ByteArray = mlDsaSignWith(ParametersWithRandom(mlDsa87Private, random))
+
+    @Benchmark
+    fun mlDsa87Verify(): Boolean = mlDsa87VerifyOf(mlDsa87Signature)
+
+    fun mlDsa87VerifyOf(signature: ByteArray): Boolean {
+        val verifier = MLDSASigner()
+        verifier.init(false, mlDsa87Public)
         verifier.update(Inputs.message1k, 0, Inputs.message1k.size)
         return verifier.verifySignature(signature)
     }

@@ -51,7 +51,9 @@ class Noble {
     var mlKem: dynamic = null
     private var mlKemCiphertext: dynamic = null
     var mlDsa: dynamic = null
+    var mlDsa87: dynamic = null
     private var mlDsaSignature: dynamic = null
+    private var mlDsa87Signature: dynamic = null
     var xWingPublic: dynamic = null
     private var xWingCiphertext: dynamic = null
 
@@ -62,7 +64,9 @@ class Noble {
         mlKem = NobleMlKem.ml_kem768.keygen(mlKemSeed)
         mlKemCiphertext = NobleMlKem.ml_kem768.encapsulate(mlKem.publicKey).cipherText
         mlDsa = NobleMlDsa.ml_dsa44.keygen(mlDsaSeed)
+        mlDsa87 = NobleMlDsa.ml_dsa87.keygen(mlDsaSeed)
         mlDsaSignature = NobleMlDsa.ml_dsa44.sign(message1k, mlDsa.secretKey)
+        mlDsa87Signature = NobleMlDsa.ml_dsa87.sign(message1k, mlDsa87.secretKey)
         xWingPublic = NobleHybrid.ml_kem768_x25519.keygen(xWingSeed).publicKey
         xWingCiphertext = NobleHybrid.ml_kem768_x25519.encapsulate(xWingPublic).cipherText
     }
@@ -143,6 +147,15 @@ class Noble {
 
     @Benchmark
     fun mlDsa44Verify(): Boolean = NobleMlDsa.ml_dsa44.verify(mlDsaSignature, message1k, mlDsa.publicKey) as Boolean
+
+    @Benchmark
+    fun mlDsa87KeyGen(): Any = NobleMlDsa.ml_dsa87.keygen(mlDsaSeed).publicKey
+
+    @Benchmark
+    fun mlDsa87Sign(): Any = NobleMlDsa.ml_dsa87.sign(message1k, mlDsa87.secretKey)
+
+    @Benchmark
+    fun mlDsa87Verify(): Boolean = NobleMlDsa.ml_dsa87.verify(mlDsa87Signature, message1k, mlDsa87.publicKey) as Boolean
 
     @Benchmark
     fun xWingKeyGen(): Any = NobleHybrid.ml_kem768_x25519.keygen(xWingSeed).publicKey
